@@ -312,7 +312,12 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
                 continue;
 
             //MSAA 每个像素只着色一次，结果写给所有可见的采样点
-            auto[alpha, beta, gamma] = computeBarycentric2D(i + 0.5, j + 0.5, t.v);
+            auto[a, b, c] = computeBarycentric2D(i + 0.5, j + 0.5, t.v);
+            //屏幕上的重心坐标不等于三维空间里的重心坐标，要用深度 w 做透视校正，否则大三角形上的纹理会扭曲
+            float Z = 1.0 / (a / v[0].w() + b / v[1].w() + c / v[2].w());
+            float alpha = a * Z / v[0].w();
+            float beta = b * Z / v[1].w();
+            float gamma = c * Z / v[2].w();
 
             //利用重心坐标插值各种值
             auto interpolated_color = interpolate(alpha, beta, gamma, t.color[0], t.color[1], t.color[2], 1);

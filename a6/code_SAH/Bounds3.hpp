@@ -124,7 +124,8 @@ inline bool Bounds3::IntersectP(const Ray& ray, const Vector3f& invDir,
  
     float t_enter = std::max(t_Min_x, std::max(t_Min_y, t_Min_z));
     float t_exit  = std::min(t_Max_x, std::min(t_Max_y, t_Max_z));
-    if(t_enter < t_exit && t_exit >= 0)
+    //要用 <=：与坐标轴平行的三角形，包围盒厚度为 0，此时 t_enter == t_exit
+    if(t_enter <= t_exit && t_exit >= 0)
         return true;
     return false;     
 }

@@ -37,8 +37,9 @@ Eigen::Matrix4f get_model_matrix(float rotation_angle)
 Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio,float n, float f)
 {
     Eigen::Matrix4f projection = Eigen::Matrix4f::Identity();
-    float t = tan((eye_fov/360)*MY_PI)*(abs(n)); //top
-    float r = t/aspect_ratio;
+    //推导时 n、f 是负的 z 坐标，这里传入的是正数，所以 t 取负号，否则画面会上下左右颠倒
+    float t = -tan((eye_fov/360)*MY_PI)*(abs(n)); //top
+    float r = t*aspect_ratio; //宽高比 = 宽/高 = r/t
 
     Eigen::Matrix4f Mp;//透视矩阵
     Mp << 

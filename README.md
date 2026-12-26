@@ -16,8 +16,8 @@ My C++ solutions to the assignments of [GAMES101](https://games-cn.org/intro-gra
 |---|---|---|:---:|
 | [a0](a0) | Transformations | Rotating and translating a 2D point in homogeneous coordinates | Done |
 | [a1](a1) | Rotation and projection | Model matrix (rotation about z) and perspective projection matrix | Done |
-| [a2](a2) | Triangles and z-buffering | Triangle rasterization with bounding boxes, an inside test and a depth buffer | Done |
-| [a3](a3/code) | Pipeline and shading | Attribute interpolation; Blinn-Phong, texture, bump and displacement shaders | Done |
+| [a2](a2) | Triangles and z-buffering | Triangle rasterization with a depth buffer and 4× MSAA | Done |
+| [a3](a3/code) | Pipeline and shading | Perspective-correct interpolation, 4× MSAA; Blinn-Phong, texture, bump and displacement shaders | Done |
 | [a4](a4) | Bézier curves | De Casteljau's algorithm | Done |
 | [a5](a5) | Whitted-style ray tracing | Primary ray generation and Möller–Trumbore ray–triangle intersection | Done |
 | [a6](a6) | Acceleration structures | BVH traversal ([code_BVH](a6/code_BVH)), plus a surface area heuristic build ([code_SAH](a6/code_SAH)) | Done |

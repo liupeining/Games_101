@@ -49,14 +49,11 @@ SAHBuildNode* SAHAccel::recursiveBuild(std::vector<Object*> objects)
         return node;
     }
     else {
-        Bounds3 centroidBounds;
-        //求整体包围盒：
-        for (int i = 0; i < objects.size(); ++i)
-            centroidBounds = Union(centroidBounds, objects[i]->getBounds().Centroid());
         //SAH相关参数：
-        float Sn = centroidBounds.SurfaceArea(); //Sn
+        float Sn = bounds.SurfaceArea(); //Sn：要用三角形的完整包围盒，只用中心点会低估面积
         int B = 10; //B usually < 32;
-        int minCostCoor = 0, mincostIndex = 0; //最优分割方案，轴和B的值
+        int minCostCoor = 0;
+        size_t minCostSplit = objects.size() / 2; //最优分割方案：轴和左边的个数。默认对半分，保证两边都不为空
         float minCost = std::numeric_limits<float>::infinity(); //最小花费
         //分别进行三个轴的划分
         for (int i = 0; i < 3; i++)     
@@ -74,24 +71,27 @@ SAHBuildNode* SAHAccel::recursiveBuild(std::vector<Object*> objects)
             }
             for(int j = 1; j < B; j++)
             {
+                size_t split = objects.size() * j / B;
+                if (split == 0) //三角形少于 B 个时，左边可能为空
+                    continue;
                 auto beginning = objects.begin();
-                auto middling = objects.begin() + (objects.size() * j / B);
+                auto middling = objects.begin() + split;
                 auto ending = objects.end();
                 auto leftshapes = std::vector<Object*>(beginning, middling);
                 auto rightshapes = std::vector<Object*>(middling, ending);
                 //求左右包围盒:
                 Bounds3 leftBounds, rightBounds;
                 for (int k = 0; k < leftshapes.size(); ++k)
-                    leftBounds = Union(leftBounds, leftshapes[k]->getBounds().Centroid());
+                    leftBounds = Union(leftBounds, leftshapes[k]->getBounds());
                 for (int k = 0; k < rightshapes.size(); ++k)
-                    rightBounds = Union(rightBounds, rightshapes[k]->getBounds().Centroid());
+                    rightBounds = Union(rightBounds, rightshapes[k]->getBounds());
                 float SA = leftBounds.SurfaceArea(); //SA
                 float SB = rightBounds.SurfaceArea(); //SB
                 float cost = 1 + (leftshapes.size() * SA + rightshapes.size() * SB) / Sn; //计算花费
                 if(cost < minCost) //如果花费更小，记录当前坐标值
                 {
                     minCost = cost;
-                    mincostIndex = j;
+                    minCostSplit = split;
                     minCostCoor = i;
                 }
             }
@@ -108,7 +108,7 @@ SAHBuildNode* SAHAccel::recursiveBuild(std::vector<Object*> objects)
                 break;
         }
         auto beginning = objects.begin();
-        auto middling = objects.begin() + (objects.size() * mincostIndex / B);
+        auto middling = objects.begin() + minCostSplit;
         auto ending = objects.end();
         auto leftshapes = std::vector<Object*>(beginning, middling);
         auto rightshapes = std::vector<Object*>(middling, ending);

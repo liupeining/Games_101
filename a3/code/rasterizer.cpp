@@ -265,10 +265,11 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
     double max_x = std::max(v[0][0], std::max(v[1][0], v[2][0]));
     double min_y = std::min(v[0][1], std::min(v[1][1], v[2][1]));
     double max_y = std::max(v[0][1], std::max(v[1][1], v[2][1]));
-    min_x = static_cast<int>(std::floor(min_x));
-    min_y = static_cast<int>(std::floor(min_y));
-    max_x = static_cast<int>(std::ceil(max_x));
-    max_y = static_cast<int>(std::ceil(max_y));
+    //包围盒不能超出屏幕，否则会写到缓冲区外面
+    int x_begin = std::max(0, static_cast<int>(std::floor(min_x)));
+    int y_begin = std::max(0, static_cast<int>(std::floor(min_y)));
+    int x_end = std::min(width - 1, static_cast<int>(std::ceil(max_x)));
+    int y_end = std::min(height - 1, static_cast<int>(std::ceil(max_y)));
     //此处实现的是MSAA
     std::vector<Eigen::Vector2f> pos
     {                               //对一个像素分割四份 当然你还可以分成4x4 8x8等等甚至你还可以为了某种特殊情况设计成不规则的图形来分割单元
@@ -277,9 +278,9 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
         {0.25,0.75},                //左上
         {0.75,0.75}                 //右上
     };
-    for (int i = min_x; i <= max_x; ++i)
+    for (int i = x_begin; i <= x_end; ++i)
     {
-        for (int j = min_y; j <= max_y; ++j)
+        for (int j = y_begin; j <= y_end; ++j)
         {
             int count = 0; //开始遍历四个小格子，获得平均值
             for (int MSAA_4 = 0; MSAA_4 < 4; ++MSAA_4)
@@ -363,13 +364,13 @@ rst::rasterizer::rasterizer(int w, int h) : width(w), height(h)
 
 int rst::rasterizer::get_index(int x, int y)
 {
-    return (height-y)*width + x;
+    return (height-1-y)*width + x;
 }
 
 void rst::rasterizer::set_pixel(const Vector2i &point, const Eigen::Vector3f &color)
 {
     //old index: auto ind = point.y() + point.x() * width;
-    int ind = (height-point.y())*width + point.x();
+    int ind = (height-1-point.y())*width + point.x();
     frame_buf[ind] = color;
 }
 

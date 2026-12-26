@@ -14,7 +14,7 @@ Rasterization asks which pixels each triangle covers. Ray tracing asks what each
 
 | **Rasterization (a1–a3)** | **Ray tracing (a5–a7)** |
 |:---:|:---:|
-| <img src="images/guide/rasterization-pipeline.gif" width="400" alt="Animation: vertices, MVP transform, screen triangle, depth test and shading"> | <img src="images/guide/ray-tracing.gif" width="400" alt="Animation: a ray is cast, reflected, tested for shadow, and returns a color to its pixel"> |
+| <img src="images/guide/rasterization-pipeline.gif" width="390" alt="Animation: vertices, MVP transform, screen triangle, depth test and shading"> | <img src="images/guide/ray-tracing.gif" width="390" alt="Animation: a ray is cast, reflected, tested for shadow, and returns a color to its pixel"> |
 
 The [visual guide](#visual-guide) below explains the individual steps.
 
@@ -46,29 +46,29 @@ The surrounding framework code and models come from the course.
 
 | **Why the order of transforms matters** | **Why distant objects look smaller** |
 |:---:|:---:|
-| <img src="images/guide/transform-order.gif" width="400" alt="Animation: rotating then translating a point gives a different result from translating then rotating"> | <img src="images/guide/perspective-projection.gif" width="400" alt="Animation: the view frustum is squeezed into a box, which shrinks the far pole"> |
+| <img src="images/guide/transform-order.gif" width="390" alt="Animation: rotating then translating a point gives a different result from translating then rotating"> | <img src="images/guide/perspective-projection.gif" width="390" alt="Animation: the view frustum is squeezed into a box, which shrinks the far pole"> |
 
 ### Rasterization (a2)
 
 | **Which pixels does a triangle cover?** | **Is a point inside the triangle?** |
 |:---:|:---:|
-| <img src="images/guide/pixel-coverage.gif" width="400" alt="Animation: each pixel center in the bounding box is tested against the triangle"> | <img src="images/guide/point-in-triangle.gif" width="400" alt="Animation: a point is inside when it lies on the left of all three edges"> |
+| <img src="images/guide/pixel-coverage.gif" width="390" alt="Animation: each pixel center in the bounding box is tested against the triangle"> | <img src="images/guide/point-in-triangle.gif" width="390" alt="Animation: a point is inside when it lies on the left of all three edges"> |
 
 | **Which triangle is in front?** | **Smoother edges with MSAA** |
 |:---:|:---:|
-| <img src="images/guide/depth-buffer.gif" width="400" alt="Animation: a depth buffer keeps the closest triangle for every pixel"> | <img src="images/guide/msaa.gif" width="400" alt="Animation: four samples per pixel give partial coverage along the edge"> |
+| <img src="images/guide/depth-buffer.gif" width="390" alt="Animation: a depth buffer keeps the closest triangle for every pixel"> | <img src="images/guide/msaa.gif" width="390" alt="Animation: four samples per pixel give partial coverage along the edge"> |
 
 ### Shading and acceleration (a3, a6)
 
 | **Blinn-Phong shading** | **Skipping work with a BVH** |
 |:---:|:---:|
-| <img src="images/guide/blinn-phong.gif" width="400" alt="Animation: diffuse, specular and ambient light change as the light moves"> | <img src="images/guide/bvh.gif" width="400" alt="Animation: bounding boxes reduce 12 triangle tests to 3"> |
+| <img src="images/guide/blinn-phong.gif" width="390" alt="Animation: diffuse, specular and ambient light change as the light moves"> | <img src="images/guide/bvh.gif" width="390" alt="Animation: bounding boxes reduce 12 triangle tests to 3"> |
 
 ### Ray tracing and path tracing (a5, a7)
 
 | **What happens when a ray hits glass** | **From one random path to a stable pixel** |
 |:---:|:---:|
-| <img src="images/guide/reflection-refraction.gif" width="400" alt="Animation: a ray hits glass, splits into a reflected and a refracted ray, and the two colors are mixed by the Fresnel ratio"> | <img src="images/guide/path-tracing.gif" width="400" alt="Animation: averaging many random light paths converges to the correct brightness"> |
+| <img src="images/guide/reflection-refraction.gif" width="390" alt="Animation: a ray hits glass, splits into a reflected and a refracted ray, and the two colors are mixed by the Fresnel ratio"> | <img src="images/guide/path-tracing.gif" width="390" alt="Animation: averaging many random light paths converges to the correct brightness"> |
 
 ## Build and run
 

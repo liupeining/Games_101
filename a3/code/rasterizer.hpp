@@ -109,7 +109,7 @@ namespace rst
         std::function<Eigen::Vector3f(vertex_shader_payload)> vertex_shader;
 
         std::vector<Eigen::Vector3f> frame_buf;
-        //MSAA：每个像素有 4 个采样点，每个采样点各存一份颜色和深度
+        // MSAA: each pixel has 4 samples, and each sample stores its own color and depth
         std::vector<Eigen::Vector3f> sample_color_buf;
         std::vector<float> depth_buf;
         int get_index(int x, int y);

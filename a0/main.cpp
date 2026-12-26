@@ -3,7 +3,7 @@
 #include<eigen3/Eigen/Dense>
 #include<iostream>
 
-#define _USE_MATH_DEFINES   //这里是加入了一些常见数学常量，见：https://blog.csdn.net/timidsmile/article/details/7322181
+#define _USE_MATH_DEFINES   // Enables common math constants, see: https://blog.csdn.net/timidsmile/article/details/7322181
 
 int main(){
     Eigen::Vector3d p(2.0f,1.0f,1.0f);

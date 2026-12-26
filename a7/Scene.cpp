@@ -60,34 +60,34 @@ bool Scene::trace(
 Vector3f Scene::castRay(const Ray &ray, int depth) const
 {
     Vector3f L_dir = {0, 0, 0}, L_indir = {0, 0, 0};
-    Intersection intersection = Scene::intersect(ray); //求一条光线与场景的交点
-    if (!intersection.happened) //没交点
+    Intersection intersection = Scene::intersect(ray); // Intersect the ray with the scene
+    if (!intersection.happened) // no intersection
         return {};
-    if (intersection.m->hasEmission()) //一、交点是光源：
+    if (intersection.m->hasEmission()) // 1. The ray hits a light:
         return intersection.m->getEmission();
     /*
     bool Material::hasEmission() {
-        if (m_emission.norm() > EPSILON) return true; 这里只有光才＞0
+        if (m_emission.norm() > EPSILON) return true; // only lights are > 0
         else return false;
     }
     */
-    //---------二、交点是物体：1)向光源采样计算direct----------
+    //---------2. The ray hits an object: (a) sample the light for direct lighting----------
     Intersection lightpos;
     float lightpdf = 0.0f;
-    sampleLight(lightpos, lightpdf);//获得对光源的采样，包括光源的位置和采样的pdf(在场景的所有光源上按面积 uniform 地 sample 一个点，并计算该 sample 的概率密度)
+    sampleLight(lightpos, lightpdf);// Sample a point uniformly by area over all lights in the scene, and get its position and probability density (pdf)
     Vector3f collisionlight = lightpos.coords - intersection.coords;
     float dis = dotProduct(collisionlight, collisionlight);
     Vector3f collisionlightdir = collisionlight.normalized();   
     Ray light_to_object_ray(intersection.coords, collisionlightdir);
     Intersection light_to_anything_ray = Scene::intersect(light_to_object_ray);
     auto f_r = intersection.m -> eval(ray.direction, collisionlightdir, intersection.normal);
-    if (light_to_anything_ray.distance - collisionlight.norm() > -0.005){  //没有遮挡,有横条就是数太小了！
+    if (light_to_anything_ray.distance - collisionlight.norm() > -0.005){  // Not blocked. If stripes appear, the tolerance is too small!
         //L_dir = L_i * f_r * cos_theta * cos_theta_x / |x - p | ^ 2 / pdf_light
         L_dir = lightpos.emit * f_r * dotProduct(collisionlightdir, intersection.normal) * dotProduct(-collisionlightdir, lightpos.normal) / dis / lightpdf;
     }
 
-    //--------二、交点是物体：2)向其他物体采样递归计算indirect---------
-    if (get_random_float() > RussianRoulette)     //打到物体后对半圆随机采样使用RR算法
+    //--------2. The ray hits an object: (b) sample other objects recursively for indirect lighting---------
+    if (get_random_float() > RussianRoulette)     // After a hit, sample the hemisphere at random, using Russian roulette (RR)
         return L_dir;
     Vector3f w0 = intersection.m -> sample(ray.direction, intersection.normal).normalized();
     Ray object_to_object_ray(intersection.coords, w0);

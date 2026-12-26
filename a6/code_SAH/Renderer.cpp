@@ -24,12 +24,12 @@ void Renderer::Render(const Scene& scene)
     int m = 0;
     for (uint32_t j = 0; j < scene.height; ++j) {
         for (uint32_t i = 0; i < scene.width; ++i) {
-            //这里的过程实际上相当于把屏幕空间先缩小到左下角为0，0的2*2格子里，然后移动到0，0处。
-            //和框架规定有关，作业一直有上下颠倒的问题，这里面可以在y填一个负号来解决。
-            //最后乘的系数是生成图片的大小。
-            float x =  (2 * (i + 0.5) / scene.width  - 1) * scale * imageAspectRatio; //正常需要减eye_pos的，但这里eye_pos是000向量，就略去不写了。
+            // This scales screen space down to a 2x2 square with its lower-left corner at (0, 0), then centers it at (0, 0).
+            // Because of the framework's conventions the image comes out upside down; negating y fixes it.
+            // The final factors account for the field of view and the image's aspect ratio.
+            float x =  (2 * (i + 0.5) / scene.width  - 1) * scale * imageAspectRatio; // Normally eye_pos is subtracted, but here it is the zero vector, so it is omitted.
             float y = -(2 * (j + 0.5) / scene.height - 1) * scale;   
-            Vector3f dir = normalize(Vector3f(x, y, -1)); //归一化可以看这个类的声明
+            Vector3f dir = normalize(Vector3f(x, y, -1)); // See the class declaration for normalize
             Ray ray(eye_pos,dir);
             framebuffer[m++] = scene.castRay(ray,0);
         }

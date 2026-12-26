@@ -229,20 +229,20 @@ inline bool Triangle::intersect(const Ray& ray, float& tnear,
 
 inline Bounds3 Triangle::getBounds() { return Union(Bounds3(v0, v1), v2); }
 
-/*inline 函数仅仅是一个对编译器的建议，所以最后能否真正内联，看编译器的意思，
-它如果认为函数不复杂，能在调用点展开，就会真正内联，并不是说声明了内联就会内联，声明内联只是一个建议而已。
-为了解决一些频繁调用的小函数大量消耗栈空间（栈内存）的问题，特别的引入了 inline 修饰符，表示为内联函数。
-栈空间就是指放置程序的局部数据（也就是函数内数据）的内存空间。
+/* inline is only a suggestion, so the compiler decides whether a function is really inlined.
+It does so if the function is simple enough to expand at the call site; declaring it inline does not guarantee it.
+The inline specifier was introduced so that small, frequently called functions do not use up stack space.
+Stack space is the memory that holds a program's local data, i.e. the data inside functions.
 */
 inline Intersection Triangle::getIntersection(Ray ray)
 {
     Intersection inter;
-    //如果结果大于0，那么这两个向量的夹角小于90度；
-    //这里normal是从三角指向眼的，因此若同方向则不可能穿过三角
+    // If the result is greater than 0, the angle between the two vectors is less than 90 degrees.
+    // The normal points from the triangle towards the eye, so a ray in the same direction cannot hit the front of the triangle
     if (dotProduct(ray.direction, normal) > 0)
         return inter; // happen = false;
     /*
-    Intersection的定义
+    Definition of Intersection
         Intersection(){
         happened=false;
         coords=Vector3f();
@@ -254,8 +254,8 @@ inline Intersection Triangle::getIntersection(Ray ray)
     */
     double u, v, t_tmp = 0;
     Vector3f pvec = crossProduct(ray.direction, e2); //S1
-    double det = dotProduct(e1, pvec);               //S1*E1(顺便说一句，能推出S1*E1=-D*N)
-    if (fabs(det) < EPSILON) //const float EPSILON = 0.00001; 分母特别小将导致t特别大，相当于很远很远，看不见
+    double det = dotProduct(e1, pvec);               // S1*E1 (incidentally, S1*E1 = -D*N)
+    if (fabs(det) < EPSILON) // const float EPSILON = 0.00001; a tiny denominator makes t huge, i.e. too far away to see
         return inter;
     double det_inv = 1. / det;                      // 1/S1*E1
     Vector3f tvec = ray.origin - v0;                //S

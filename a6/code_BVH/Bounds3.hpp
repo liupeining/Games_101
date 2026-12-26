@@ -101,7 +101,7 @@ inline bool Bounds3::IntersectP(const Ray& ray, const Vector3f& invDir,
     float t_Max_y = (pMax.y - ray.origin.y)*invDir[1];
     float t_Max_z = (pMax.z - ray.origin.z)*invDir[2];
 
-    //如果发现射线的方向是反的，调换t_min和t_max的位置。
+    // If the ray direction is negative, swap t_min and t_max.
     if(dirIsNeg[0])
     {
         float t = t_Min_x;
@@ -123,7 +123,7 @@ inline bool Bounds3::IntersectP(const Ray& ray, const Vector3f& invDir,
  
     float t_enter = std::max(t_Min_x, std::max(t_Min_y, t_Min_z));
     float t_exit  = std::min(t_Max_x, std::min(t_Max_y, t_Max_z));
-    //要用 <=：与坐标轴平行的三角形，包围盒厚度为 0，此时 t_enter == t_exit
+    // Use <=: the box of an axis-aligned triangle has zero thickness, so t_enter == t_exit
     if(t_enter <= t_exit && t_exit >= 0)
         return true;
     return false;     

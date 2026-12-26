@@ -32,7 +32,7 @@ Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio,float n,
 {
     Eigen::Matrix4f projection = Eigen::Matrix4f::Identity();
     float t = -tan((eye_fov/360)*MY_PI)*(abs(n)); //top
-    float r = t/aspect_ratio;
+    float r = t*aspect_ratio; //宽高比 = 宽/高 = r/t
 
     Eigen::Matrix4f Mp;//透视矩阵
     Mp << 

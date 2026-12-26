@@ -25,7 +25,7 @@ public:
 
     Eigen::Vector3f getColor(float u, float v)
     {
-        //u、v 可能略微超出 [0, 1]（例如 bump 里的 u + 1/w），需要限制在图片范围内
+        // u and v can fall slightly outside [0, 1] (for example u + 1/w in the bump shader), so clamp them to the image
         int u_img = std::clamp(static_cast<int>(u * width), 0, width - 1);
         int v_img = std::clamp(static_cast<int>((1 - v) * height), 0, height - 1);
         auto color = image_data.at<cv::Vec3b>(v_img, u_img);

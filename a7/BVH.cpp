@@ -108,21 +108,21 @@ Intersection BVHAccel::Intersect(const Ray& ray) const
 Intersection BVHAccel::getIntersection(BVHBuildNode* node, const Ray& ray) const
 {
     Intersection inter;
-    //invdir = 1 / D; bounds3.hpp中会用到。
+    // invdir = 1 / D; used in Bounds3.hpp.
     Vector3f invdir(1 / ray.direction.x, 1 / ray.direction.y, 1 / ray.direction.z);
-    //判断射线的方向正负，如果负，为1；bounds3.hpp中会用到。
+    // 1 if the ray direction is negative along that axis; used in Bounds3.hpp.
     std::array<int, 3> dirIsNeg;
     dirIsNeg[0] = ray.direction.x < 0;
     dirIsNeg[1] = ray.direction.y < 0;
     dirIsNeg[2] = ray.direction.z < 0;
     
-    //没有交点
+    // No intersection
     if(!node -> bounds.IntersectP(ray, invdir, dirIsNeg))
         return inter;
-    //有交点，且该点为叶子节点，去和三角形求交
+    // The box is hit and this is a leaf: intersect the triangle
     if(node -> left == nullptr && node -> right == nullptr)
         return node -> object -> getIntersection(ray);
-    //该点为中间节点，继续判断，并返回最近的包围盒交点
+    // Interior node: test both children and return the closer hit
     Intersection hit1 = getIntersection(node -> left,  ray);
     Intersection hit2 = getIntersection(node -> right, ray);
     return hit1.distance < hit2.distance ? hit1 : hit2;

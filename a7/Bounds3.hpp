@@ -99,7 +99,7 @@ inline bool Bounds3::IntersectP(const Ray& ray, const Vector3f& invDir,
     float t_Max_y = (pMax.y - ray.origin.y)*invDir[1];
     float t_Max_z = (pMax.z - ray.origin.z)*invDir[2];
 
-    //如果发现射线的方向是反的，调换t_min和t_max的位置。
+    // If the ray direction is negative, swap t_min and t_max.
     if(dirIsNeg[0])
     {
         float t = t_Min_x;

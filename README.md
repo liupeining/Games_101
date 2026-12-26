@@ -1,8 +1,6 @@
 # GAMES101: Introduction to Computer Graphics
 
-My C++ solutions to the assignments of [GAMES101](https://games-cn.org/intro-graphics/), a free graphics course, from a first rotation matrix to a path tracer. The code keeps my original Chinese notes on the pitfalls I ran into.
-
-[中文说明](#中文说明)
+My C++ solutions to the assignments of [GAMES101](https://games-cn.org/intro-graphics/), a free graphics course, from a first rotation matrix to a path tracer. The comments record the pitfalls I ran into.
 
 | Path tracing (a7) | Whitted-style ray tracing (a5) |
 |:---:|:---:|
@@ -63,14 +61,6 @@ In a3, pass an output file and a shader name (`normal`, `phong`, `texture`, `bum
 ```
 
 The a7 image above averages six 400×400 renders at 30 samples per pixel, 180 samples in total. The defaults are 200×200 (in `main.cpp`) and 30 samples (in `Renderer.cpp`), which is faster but noisier.
-
-## 中文说明
-
-这里是我做 [GAMES101](https://games-cn.org/intro-graphics/) 作业的代码，注释里记录了当时踩过的坑。a8 只完成了绳子的构建，模拟部分没有做完。
-
-详细讲解见博客：[Games101 作业详解](https://blog.csdn.net/qq_41765657/article/details/122537958?spm=1001.2014.3001.5501)。博客的访问量远超我的预期，谢谢大家的信任。
-
-**请独立完成作业。** 代码里可能有错误，实在卡住时再拿来参考或对照。
 
 ## Note for students
 

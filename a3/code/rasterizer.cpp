@@ -259,24 +259,24 @@ static Eigen::Vector2f interpolate(float alpha, float beta, float gamma, const E
 //Screen space rasterization
 void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eigen::Vector3f, 3>& view_pos) 
 {
-    auto v = t.toVector4(); //v[0],v[1],v[2]分别为三角形的三个顶点，是四维向量
-    //比较三个顶点的横纵坐标，确定包围盒的边界并取整
+    auto v = t.toVector4(); // v[0], v[1], v[2] are the triangle's vertices as 4D vectors
+    // Compare the vertices' x and y to get the bounding box, then round it to whole pixels
     double min_x = std::min(v[0][0], std::min(v[1][0], v[2][0]));
     double max_x = std::max(v[0][0], std::max(v[1][0], v[2][0]));
     double min_y = std::min(v[0][1], std::min(v[1][1], v[2][1]));
     double max_y = std::max(v[0][1], std::max(v[1][1], v[2][1]));
-    //包围盒不能超出屏幕，否则会写到缓冲区外面
+    // Keep the bounding box on screen, otherwise we write outside the buffers
     int x_begin = std::max(0, static_cast<int>(std::floor(min_x)));
     int y_begin = std::max(0, static_cast<int>(std::floor(min_y)));
     int x_end = std::min(width - 1, static_cast<int>(std::ceil(max_x)));
     int y_end = std::min(height - 1, static_cast<int>(std::ceil(max_y)));
-    //此处实现的是MSAA
+    // This implements MSAA
     std::vector<Eigen::Vector2f> pos
-    {                               //对一个像素分割四份 当然你还可以分成4x4 8x8等等甚至你还可以为了某种特殊情况设计成不规则的图形来分割单元
-        {0.25,0.25},                //左下
-        {0.75,0.25},                //右下
-        {0.25,0.75},                //左上
-        {0.75,0.75}                 //右上
+    {                               // Split each pixel into four. 4x4, 8x8 or even irregular patterns also work.
+        {0.25,0.25},                // bottom left
+        {0.75,0.25},                // bottom right
+        {0.25,0.75},                // top left
+        {0.75,0.75}                 // top right
     };
     for (int i = x_begin; i <= x_end; ++i)
     {
@@ -285,12 +285,12 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
             int index = get_index(i, j) * 4;
             bool visible[4] = {false, false, false, false};
             bool any_visible = false;
-            for (int s = 0; s < 4; ++s) //每个采样点单独判断是否在三角形内、是否更近
+            for (int s = 0; s < 4; ++s) // Test each sample separately: is it inside the triangle, and is it closer?
             {
                 float x = i + pos[s][0], y = j + pos[s][1];
                 if (!insideTriangle(x, y, t.v))
                     continue;
-                //此处是框架中代码，获得z，见原程序注释：
+                // Framework code that computes z, see its original comments:
                 //    * v[i].w() is the vertex view space depth value z.
                 //    * Z is interpolated view space depth for the current pixel
                 //    * zp is depth between zNear and zFar, used for z-buffer
@@ -299,11 +299,11 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
                 float zp = alpha * v[0].z() / v[0].w() + beta * v[1].z() / v[1].w() + gamma * v[2].z() / v[2].w();
                 zp *= Z;
                 //end
-                //这里注意，虽然说明上说"反转了z，保证都是正数，并且越大表示离视点越远"，
-                //但经过我的查看，实际上并没有反转，因此还是按照-z近大远小来做，当然也可以在上面补一个负号不过没必要
+                // Note: the handout says z is "reversed so that it is always positive, and larger means farther from the viewer",
+                // but from what I checked it is not actually reversed, so I keep the -z convention. Adding a minus sign above would also work but is not needed.
                 if (depth_buf[index + s] > zp)
                 {
-                    depth_buf[index + s] = zp;//更新深度
+                    depth_buf[index + s] = zp;// update the depth
                     visible[s] = true;
                     any_visible = true;
                 }
@@ -311,22 +311,22 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
             if (!any_visible)
                 continue;
 
-            //MSAA 每个像素只着色一次，结果写给所有可见的采样点
+            // MSAA shades each pixel once and writes the result to every visible sample
             auto[a, b, c] = computeBarycentric2D(i + 0.5, j + 0.5, t.v);
-            //屏幕上的重心坐标不等于三维空间里的重心坐标，要用深度 w 做透视校正，否则大三角形上的纹理会扭曲
+            // Screen-space barycentric coordinates differ from those in 3D, so correct them with the depth w. Otherwise textures on large triangles are distorted.
             float Z = 1.0 / (a / v[0].w() + b / v[1].w() + c / v[2].w());
             float alpha = a * Z / v[0].w();
             float beta = b * Z / v[1].w();
             float gamma = c * Z / v[2].w();
 
-            //利用重心坐标插值各种值
+            // Interpolate the attributes with barycentric coordinates
             auto interpolated_color = interpolate(alpha, beta, gamma, t.color[0], t.color[1], t.color[2], 1);
             auto interpolated_normal = interpolate(alpha, beta, gamma, t.normal[0], t.normal[1], t.normal[2], 1).normalized();
             auto interpolated_texcoords = interpolate(alpha, beta, gamma, t.tex_coords[0], t.tex_coords[1], t.tex_coords[2], 1);
             auto interpolated_shadingcoords = interpolate(alpha, beta, gamma, view_pos[0], view_pos[1], view_pos[2], 1);
-            //shadingcoords是由view_pos插值得到，也就是物体表面的点在相机坐标系的位置。他们会在shader中被用到，来计算光照等信息。
+            // shadingcoords is interpolated from view_pos: the surface point in camera space. The shaders use it to compute lighting.
 
-            //此处是框架中代码：
+            // Framework code:
             fragment_shader_payload payload(interpolated_color, interpolated_normal, interpolated_texcoords, texture ? &*texture : nullptr);
             payload.view_pos = interpolated_shadingcoords;
             auto pixel_color = fragment_shader(payload);
@@ -339,7 +339,7 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
                     sample_color_buf[index + s] = pixel_color;
                 sum += sample_color_buf[index + s];
             }
-            // 设置颜色：四个采样点的平均
+            // Set the color: the average of the four samples
             set_pixel(Eigen::Vector2i(i, j), sum / 4.0f);
         }
     }

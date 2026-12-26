@@ -13,14 +13,14 @@ namespace CGL {
     {
         for(int i=0;i<num_nodes;i++)
         {
-            Vector2D current = start + i * (end - start) / (num_nodes - 1); //显然，三个点把绳子分成两段。得到了当前位置
+            Vector2D current = start + i * (end - start) / (num_nodes - 1); // Three points split the rope into two segments, for example. This gives the current position
             Mass*  tmp = new Mass(current,node_mass,false);
-            masses.push_back(tmp);//质点
+            masses.push_back(tmp);// mass
         }
         for(int i=0;i<num_nodes-1;i++)
         {
             Spring* tmp = new  Spring(masses[i],masses[i+1],k);
-            springs.push_back(tmp);//弹簧
+            springs.push_back(tmp);// spring
         }
         for (auto &i : pinned_nodes) {
             masses[i]->pinned = true;
@@ -52,7 +52,7 @@ namespace CGL {
     {
         for (auto &s : springs)
         {
-            // TODO (Part 3): Simulate one timestep of the rope using explicit Verlet （solving constraints)
+            // TODO (Part 3): Simulate one timestep of the rope using explicit Verlet (solving constraints)
         }
 
         for (auto &m : masses)

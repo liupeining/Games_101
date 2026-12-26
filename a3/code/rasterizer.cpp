@@ -149,7 +149,7 @@ auto to_vec4(const Eigen::Vector3f& v3, float w = 1.0f)
     return Vector4f(v3.x(), v3.y(), v3.z(), w);
 }
 
-static bool insideTriangle(int x, int y, const Vector4f* _v){
+static bool insideTriangle(float x, float y, const Vector4f* _v){
     Vector3f v[3];
     for(int i=0;i<3;i++)
         v[i] = {_v[i].x(),_v[i].y(), 1.0};
@@ -282,50 +282,63 @@ void rst::rasterizer::rasterize_triangle(const Triangle& t, const std::array<Eig
     {
         for (int j = y_begin; j <= y_end; ++j)
         {
-            int count = 0; //开始遍历四个小格子，获得平均值
-            for (int MSAA_4 = 0; MSAA_4 < 4; ++MSAA_4)
+            int index = get_index(i, j) * 4;
+            bool visible[4] = {false, false, false, false};
+            bool any_visible = false;
+            for (int s = 0; s < 4; ++s) //每个采样点单独判断是否在三角形内、是否更近
             {
-                if (insideTriangle(static_cast<float>(i+pos[MSAA_4][0]), static_cast<float>(j+pos[MSAA_4][1]),t.v))
-                    ++count;
-            }
-            if(count) //至少有一个小格子在三角形内
-            {
+                float x = i + pos[s][0], y = j + pos[s][1];
+                if (!insideTriangle(x, y, t.v))
+                    continue;
                 //此处是框架中代码，获得z，见原程序注释：
                 //    * v[i].w() is the vertex view space depth value z.
                 //    * Z is interpolated view space depth for the current pixel
                 //    * zp is depth between zNear and zFar, used for z-buffer
-                auto[alpha, beta, gamma] = computeBarycentric2D(i + 0.5, j + 0.5, t.v);
+                auto[alpha, beta, gamma] = computeBarycentric2D(x, y, t.v);
                 float Z = 1.0 / (alpha / v[0].w() + beta / v[1].w() + gamma / v[2].w());
                 float zp = alpha * v[0].z() / v[0].w() + beta * v[1].z() / v[1].w() + gamma * v[2].z() / v[2].w();
                 zp *= Z;
                 //end
-                if (depth_buf[get_index(i, j)] > zp)
+                //这里注意，虽然说明上说"反转了z，保证都是正数，并且越大表示离视点越远"，
+                //但经过我的查看，实际上并没有反转，因此还是按照-z近大远小来做，当然也可以在上面补一个负号不过没必要
+                if (depth_buf[index + s] > zp)
                 {
-                    depth_buf[get_index(i, j)] = zp;//更新深度
-                    //这里注意，虽然说明上说"反转了z，保证都是正数，并且越大表示离视点越远"，
-                    //但经过我的查看，实际上并没有反转，因此还是按照-z近大远小来做，当然也可以在上面补一个负号不过没必要
-
-                    //利用重心坐标插值各种值
-					auto interpolated_color = interpolate(alpha, beta, gamma, t.color[0], t.color[1], t.color[2], 1);
-					auto interpolated_normal = interpolate(alpha, beta, gamma, t.normal[0], t.normal[1], t.normal[2], 1).normalized();
-					auto interpolated_texcoords = interpolate(alpha, beta, gamma, t.tex_coords[0], t.tex_coords[1], t.tex_coords[2], 1);
-					auto interpolated_shadingcoords = interpolate(alpha, beta, gamma, view_pos[0], view_pos[1], view_pos[2], 1);
-                    //shadingcoords是由view_pos插值得到，也就是物体表面的点在相机坐标系的位置。他们会在shader中被用到，来计算光照等信息。
-
-                    //此处是框架中代码，获得z，见原程序注释：
-					fragment_shader_payload payload(interpolated_color, interpolated_normal, interpolated_texcoords, texture ? &*texture : nullptr);
-					payload.view_pos = interpolated_shadingcoords;
-					auto pixel_color = fragment_shader(payload);
-                    //end
-
-					// 设置颜色
-					set_pixel(Eigen::Vector2i(i, j), pixel_color * (count / 4.0));
+                    depth_buf[index + s] = zp;//更新深度
+                    visible[s] = true;
+                    any_visible = true;
                 }
             }
+            if (!any_visible)
+                continue;
+
+            //MSAA 每个像素只着色一次，结果写给所有可见的采样点
+            auto[alpha, beta, gamma] = computeBarycentric2D(i + 0.5, j + 0.5, t.v);
+
+            //利用重心坐标插值各种值
+            auto interpolated_color = interpolate(alpha, beta, gamma, t.color[0], t.color[1], t.color[2], 1);
+            auto interpolated_normal = interpolate(alpha, beta, gamma, t.normal[0], t.normal[1], t.normal[2], 1).normalized();
+            auto interpolated_texcoords = interpolate(alpha, beta, gamma, t.tex_coords[0], t.tex_coords[1], t.tex_coords[2], 1);
+            auto interpolated_shadingcoords = interpolate(alpha, beta, gamma, view_pos[0], view_pos[1], view_pos[2], 1);
+            //shadingcoords是由view_pos插值得到，也就是物体表面的点在相机坐标系的位置。他们会在shader中被用到，来计算光照等信息。
+
+            //此处是框架中代码：
+            fragment_shader_payload payload(interpolated_color, interpolated_normal, interpolated_texcoords, texture ? &*texture : nullptr);
+            payload.view_pos = interpolated_shadingcoords;
+            auto pixel_color = fragment_shader(payload);
+            //end
+
+            Eigen::Vector3f sum = {0, 0, 0};
+            for (int s = 0; s < 4; ++s)
+            {
+                if (visible[s])
+                    sample_color_buf[index + s] = pixel_color;
+                sum += sample_color_buf[index + s];
+            }
+            // 设置颜色：四个采样点的平均
+            set_pixel(Eigen::Vector2i(i, j), sum / 4.0f);
         }
     }
 }
-
 
 void rst::rasterizer::set_model(const Eigen::Matrix4f& m)
 {
@@ -347,6 +360,7 @@ void rst::rasterizer::clear(rst::Buffers buff)
     if ((buff & rst::Buffers::Color) == rst::Buffers::Color)
     {
         std::fill(frame_buf.begin(), frame_buf.end(), Eigen::Vector3f{0, 0, 0});
+        std::fill(sample_color_buf.begin(), sample_color_buf.end(), Eigen::Vector3f{0, 0, 0});
     }
     if ((buff & rst::Buffers::Depth) == rst::Buffers::Depth)
     {
@@ -357,7 +371,8 @@ void rst::rasterizer::clear(rst::Buffers buff)
 rst::rasterizer::rasterizer(int w, int h) : width(w), height(h)
 {
     frame_buf.resize(w * h);
-    depth_buf.resize(w * h);
+    sample_color_buf.resize(w * h * 4);
+    depth_buf.resize(w * h * 4);
 
     texture = std::nullopt;
 }

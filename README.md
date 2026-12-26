@@ -64,11 +64,11 @@ The surrounding framework code and models come from the course.
 |:---:|:---:|
 | <img src="images/guide/blinn-phong.gif" width="400" alt="Animation: diffuse, specular and ambient light change as the light moves"> | <img src="images/guide/bvh.gif" width="400" alt="Animation: bounding boxes reduce 12 triangle tests to 3"> |
 
-### Path tracing (a7)
+### Ray tracing and path tracing (a5, a7)
 
-| **From one random path to a stable pixel** |
-|:---:|
-| <img src="images/guide/path-tracing.gif" width="400" alt="Animation: averaging many random light paths converges to the correct brightness"> |
+| **What happens when a ray hits glass** | **From one random path to a stable pixel** |
+|:---:|:---:|
+| <img src="images/guide/reflection-refraction.gif" width="400" alt="Animation: a ray hits glass, splits into a reflected and a refracted ray, and the two colors are mixed by the Fresnel ratio"> | <img src="images/guide/path-tracing.gif" width="400" alt="Animation: averaging many random light paths converges to the correct brightness"> |
 
 ## Build and run
 

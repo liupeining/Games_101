@@ -12,7 +12,7 @@
 class Bounds3
 {
   public:
-    Vector3f pMin, pMax; // two points to specify the bounding box，应该是指两个对角点
+    Vector3f pMin, pMax; // two points to specify the bounding box (two opposite corners)
     Bounds3()
     {
         double minNum = std::numeric_limits<double>::lowest();
@@ -33,11 +33,11 @@ class Bounds3
     {
         Vector3f d = Diagonal();
         if (d.x > d.y && d.x > d.z)
-            return 0; //x最大
+            return 0; // x is the longest
         else if (d.y > d.z)
-            return 1; //y最大
+            return 1; // y is the longest
         else
-            return 2; //z最大
+            return 2; // z is the longest
     }
 
     double SurfaceArea() const
@@ -102,7 +102,7 @@ inline bool Bounds3::IntersectP(const Ray& ray, const Vector3f& invDir,
     float t_Max_y = (pMax.y - ray.origin.y)*invDir[1];
     float t_Max_z = (pMax.z - ray.origin.z)*invDir[2];
 
-    //如果发现射线的方向是反的，调换t_min和t_max的位置。
+    // If the ray direction is negative, swap t_min and t_max.
     if(dirIsNeg[0])
     {
         float t = t_Min_x;
@@ -124,7 +124,8 @@ inline bool Bounds3::IntersectP(const Ray& ray, const Vector3f& invDir,
  
     float t_enter = std::max(t_Min_x, std::max(t_Min_y, t_Min_z));
     float t_exit  = std::min(t_Max_x, std::min(t_Max_y, t_Max_z));
-    if(t_enter < t_exit && t_exit >= 0)
+    // Use <=: the box of an axis-aligned triangle has zero thickness, so t_enter == t_exit
+    if(t_enter <= t_exit && t_exit >= 0)
         return true;
     return false;     
 }

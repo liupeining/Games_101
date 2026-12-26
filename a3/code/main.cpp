@@ -53,28 +53,28 @@ Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio, float z
     float f = zFar;
     Eigen::Matrix4f projection = Eigen::Matrix4f::Identity();
     float t = -tan((eye_fov/360)*MY_PI)*(abs(n)); //top
-    float r = t/aspect_ratio;
+    float r = t*aspect_ratio; // aspect ratio = width / height = r / t
 
-    Eigen::Matrix4f Mp;//透视矩阵
+    Eigen::Matrix4f Mp;// perspective-to-orthographic matrix
     Mp << 
         n, 0, 0,   0,
         0, n, 0,   0,
         0, 0, n+f, -n*f,
         0, 0, 1,   0;
-    Eigen::Matrix4f Mo_tran;//平移矩阵
+    Eigen::Matrix4f Mo_tran;// translation matrix
     Mo_tran <<
         1, 0, 0, 0,
         0, 1, 0, 0,  //b=-t;
         0, 0, 1, -(n+f)/2 ,
         0, 0, 0, 1;
-    Eigen::Matrix4f Mo_scale;//缩放矩阵
+    Eigen::Matrix4f Mo_scale;// scaling matrix
     Mo_scale << 
         1/r,     0,       0,       0,
         0,       1/t,     0,       0,
         0,       0,       2/(n-f), 0,
         0,       0,       0,       1;
-    projection = (Mo_scale*Mo_tran)* Mp;//投影矩阵
-    //这里一定要注意顺序，先透视再正交;正交里面先平移再缩放；否则做出来会是一条直线！
+    projection = (Mo_scale*Mo_tran)* Mp;// projection matrix
+    // The order matters: perspective first, then orthographic, and within orthographic translate before scaling. Otherwise the result is a straight line!
     return projection;
 }
 
@@ -107,7 +107,7 @@ Eigen::Vector3f texture_fragment_shader(const fragment_shader_payload& payload)
 {
     Eigen::Vector3f return_color = {0, 0, 0};
     if (payload.texture)
-    {   //payload是之前返回的一个结构体，texture是payload的成员，是个类，getcolor是公有函数，接收两个float,u,v坐标
+    {   // payload is the struct passed in, texture is its member (a class), and getColor is a public function that takes two floats, u and v
         return_color = payload.texture->getColor(payload.tex_coords.x(), payload.tex_coords.y()); 
     }
     Eigen::Vector3f texture_color;
@@ -134,11 +134,11 @@ Eigen::Vector3f texture_fragment_shader(const fragment_shader_payload& payload)
 
     for (auto& light : lights)
     {
-        Eigen::Vector3f l = (light.position - point).normalized();      // 光
-		Eigen::Vector3f v = (eye_pos - point).normalized();		        // 眼
-        Eigen::Vector3f h = (l + v).normalized();                       // 半程向量
+        Eigen::Vector3f l = (light.position - point).normalized();      // light direction
+		Eigen::Vector3f v = (eye_pos - point).normalized();		        // view direction
+        Eigen::Vector3f h = (l + v).normalized();                       // half vector
 	    double r_2 = (light.position - point).dot(light.position - point);
-        Eigen::Vector3f Ld = kd.cwiseProduct(light.intensity / r_2) * std::max(0.0f, normal.dot(l));    //cwiseProduct()函数允许Matrix直接进行点对点乘法,而不用转换至Array。
+        Eigen::Vector3f Ld = kd.cwiseProduct(light.intensity / r_2) * std::max(0.0f, normal.dot(l));    // cwiseProduct() multiplies matrices element by element without converting them to Array.
         Eigen::Vector3f Ls = ks.cwiseProduct(light.intensity / r_2) * std::pow(std::max(0.0f, normal.dot(h)), p);
         Eigen::Vector3f La = ka.cwiseProduct(amb_light_intensity);
 		result_color += (La + Ld + Ls);     
@@ -168,16 +168,16 @@ Eigen::Vector3f phong_fragment_shader(const fragment_shader_payload& payload)
     Eigen::Vector3f result_color = {0, 0, 0};
     for (auto& light : lights)
     {
-		Eigen::Vector3f l = (light.position - point).normalized();      // 光
-		Eigen::Vector3f v = (eye_pos - point).normalized();		        // 眼
-        Eigen::Vector3f h = (l + v).normalized();                       // 半程向量
+		Eigen::Vector3f l = (light.position - point).normalized();      // light direction
+		Eigen::Vector3f v = (eye_pos - point).normalized();		        // view direction
+        Eigen::Vector3f h = (l + v).normalized();                       // half vector
 	    double r_2 = (light.position - point).dot(light.position - point);
-        Eigen::Vector3f Ld = kd.cwiseProduct(light.intensity / r_2) * std::max(0.0f, normal.dot(l));    //cwiseProduct()函数允许Matrix直接进行点对点乘法,而不用转换至Array。
+        Eigen::Vector3f Ld = kd.cwiseProduct(light.intensity / r_2) * std::max(0.0f, normal.dot(l));    // cwiseProduct() multiplies matrices element by element without converting them to Array.
         Eigen::Vector3f Ls = ks.cwiseProduct(light.intensity / r_2) * std::pow(std::max(0.0f, normal.dot(h)), p);
         Eigen::Vector3f La = ka.cwiseProduct(amb_light_intensity);
 		result_color += (La + Ld + Ls);        
     }
-    //这里注意一下.cwiseProduct和.dot的用法。
+    // Note the difference between .cwiseProduct and .dot.
     return result_color * 255.f;
 }
 
@@ -219,18 +219,18 @@ Eigen::Vector3f displacement_fragment_shader(const fragment_shader_payload& payl
 	float dU = kh * kn * (payload.texture->getColor(u + 1 / w , v).norm() - payload.texture->getColor(u, v).norm());
 	float dV = kh * kn * (payload.texture->getColor(u, v + 1 / h).norm() - payload.texture->getColor(u, v).norm());
 	Eigen::Vector3f ln{-dU, -dV, 1};
-    //与凹凸贴图的区别就在于这句话
+    // This line is the only difference from bump mapping
     point += (kn * normal * payload.texture->getColor(u , v).norm());
 	normal = (TBN * ln).normalized();
     Eigen::Vector3f result_color = {0, 0, 0};
 
     for (auto& light : lights)
     {
-        Eigen::Vector3f l = (light.position - point).normalized();      // 光
-		Eigen::Vector3f v = (eye_pos - point).normalized();		        // 眼
-        Eigen::Vector3f h = (l + v).normalized();                       // 半程向量
+        Eigen::Vector3f l = (light.position - point).normalized();      // light direction
+		Eigen::Vector3f v = (eye_pos - point).normalized();		        // view direction
+        Eigen::Vector3f h = (l + v).normalized();                       // half vector
 	    double r_2 = (light.position - point).dot(light.position - point);
-        Eigen::Vector3f Ld = kd.cwiseProduct(light.intensity / r_2) * std::max(0.0f, normal.dot(l));    //cwiseProduct()函数允许Matrix直接进行点对点乘法,而不用转换至Array。
+        Eigen::Vector3f Ld = kd.cwiseProduct(light.intensity / r_2) * std::max(0.0f, normal.dot(l));    // cwiseProduct() multiplies matrices element by element without converting them to Array.
         Eigen::Vector3f Ls = ks.cwiseProduct(light.intensity / r_2) * std::pow(std::max(0.0f, normal.dot(h)), p);
 		result_color += (Ld + Ls);   
     }
@@ -263,8 +263,8 @@ Eigen::Vector3f bump_fragment_shader(const fragment_shader_payload& payload)
 
     float kh = 0.2, kn = 0.1;
 
-    // TODO: Implement bump mapping here 按照todo写：
-    // 这个地方是为了后面用局部坐标系，让n始终朝向001，课上讲过
+    // Bump mapping, following the steps in the assignment:
+    // Set up a local frame in which n always points to (0, 0, 1), as covered in the lecture
 	float x = normal.x();
 	float y = normal.y();
 	float z = normal.z();

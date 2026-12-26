@@ -2,7 +2,7 @@
 #include <cassert>
 #include "SAH.hpp"
 
-//程序计时
+// for timing
 SAHAccel::SAHAccel(std::vector<Object*> p, int maxPrimsInNode, SplitMethod splitMethod)
     : maxPrimsInNode(std::min(255, maxPrimsInNode)), splitMethod(splitMethod),
       primitives(std::move(p))
@@ -32,7 +32,7 @@ SAHBuildNode* SAHAccel::recursiveBuild(std::vector<Object*> objects)
     Bounds3 bounds;
     for (int i = 0; i < objects.size(); ++i)
         bounds = Union(bounds, objects[i]->getBounds());
-    //接下来该分的只有一个了，则将该节点设为叶子节点，不再包含子节点
+    // Only one object left: make this node a leaf with no children
     if (objects.size() == 1) {
         // Create leaf _SAHBuildNode_
         node->bounds = objects[0]->getBounds();
@@ -41,7 +41,7 @@ SAHBuildNode* SAHAccel::recursiveBuild(std::vector<Object*> objects)
         node->right = nullptr;
         return node;
     }
-    //接下来该分的只有两个，则将左右节点各一个三角形
+    // Two objects left: put one triangle in each child
     else if (objects.size() == 2) {
         node->left = recursiveBuild(std::vector{objects[0]});
         node->right = recursiveBuild(std::vector{objects[1]});
@@ -49,66 +49,66 @@ SAHBuildNode* SAHAccel::recursiveBuild(std::vector<Object*> objects)
         return node;
     }
     else {
-        Bounds3 centroidBounds;
-        //求整体包围盒：
-        for (int i = 0; i < objects.size(); ++i)
-            centroidBounds = Union(centroidBounds, objects[i]->getBounds().Centroid());
-        //SAH相关参数：
-        float Sn = centroidBounds.SurfaceArea(); //Sn
+        // SAH parameters:
+        float Sn = bounds.SurfaceArea(); // Sn: use the triangles' full bounds, since centroids alone underestimate the area
         int B = 10; //B usually < 32;
-        int minCostCoor = 0, mincostIndex = 0; //最优分割方案，轴和B的值
-        float minCost = std::numeric_limits<float>::infinity(); //最小花费
-        //分别进行三个轴的划分
+        int minCostCoor = 0;
+        size_t minCostSplit = objects.size() / 2; // Best split: the axis and the number of objects on the left. Defaults to half, so neither side is empty
+        float minCost = std::numeric_limits<float>::infinity(); // minimum cost
+        // Try splitting along each of the three axes
         for (int i = 0; i < 3; i++)     
-        {   //对三角形按照所选择的轴的位置进行排序
+        {   // Sort the triangles by position along the chosen axis
             switch (i) {
-            case 0:  //x轴最长，对x进行排序
+            case 0:  // sort along x
                 std::sort(objects.begin(), objects.end(), [](auto f1, auto f2) {return f1->getBounds().Centroid().x < f2->getBounds().Centroid().x;});
                 break;
-            case 1:  //y轴最长，对y进行排序
+            case 1:  // sort along y
                 std::sort(objects.begin(), objects.end(), [](auto f1, auto f2) {return f1->getBounds().Centroid().y < f2->getBounds().Centroid().y;});
                 break;
-            case 2:  //z轴最长，对z进行排序
+            case 2:  // sort along z
                 std::sort(objects.begin(), objects.end(), [](auto f1, auto f2) {return f1->getBounds().Centroid().z < f2->getBounds().Centroid().z;});
                 break;
             }
             for(int j = 1; j < B; j++)
             {
+                size_t split = objects.size() * j / B;
+                if (split == 0) // With fewer than B triangles, the left side can be empty
+                    continue;
                 auto beginning = objects.begin();
-                auto middling = objects.begin() + (objects.size() * j / B);
+                auto middling = objects.begin() + split;
                 auto ending = objects.end();
                 auto leftshapes = std::vector<Object*>(beginning, middling);
                 auto rightshapes = std::vector<Object*>(middling, ending);
-                //求左右包围盒:
+                // Compute the left and right bounds:
                 Bounds3 leftBounds, rightBounds;
                 for (int k = 0; k < leftshapes.size(); ++k)
-                    leftBounds = Union(leftBounds, leftshapes[k]->getBounds().Centroid());
+                    leftBounds = Union(leftBounds, leftshapes[k]->getBounds());
                 for (int k = 0; k < rightshapes.size(); ++k)
-                    rightBounds = Union(rightBounds, rightshapes[k]->getBounds().Centroid());
+                    rightBounds = Union(rightBounds, rightshapes[k]->getBounds());
                 float SA = leftBounds.SurfaceArea(); //SA
                 float SB = rightBounds.SurfaceArea(); //SB
-                float cost = 1 + (leftshapes.size() * SA + rightshapes.size() * SB) / Sn; //计算花费
-                if(cost < minCost) //如果花费更小，记录当前坐标值
+                float cost = 1 + (leftshapes.size() * SA + rightshapes.size() * SB) / Sn; // compute the cost
+                if(cost < minCost) // if the cost is lower, record this split
                 {
                     minCost = cost;
-                    mincostIndex = j;
+                    minCostSplit = split;
                     minCostCoor = i;
                 }
             }
         }
         switch (minCostCoor) {
-            case 0:  //对x进行排序
+            case 0:  // sort along x
                 std::sort(objects.begin(), objects.end(), [](auto f1, auto f2) {return f1->getBounds().Centroid().x < f2->getBounds().Centroid().x;});
                 break;
-            case 1:  //对y进行排序
+            case 1:  // sort along y
                 std::sort(objects.begin(), objects.end(), [](auto f1, auto f2) {return f1->getBounds().Centroid().y < f2->getBounds().Centroid().y;});
                 break;
-            case 2:  //对z进行排序
+            case 2:  // sort along z
                 std::sort(objects.begin(), objects.end(), [](auto f1, auto f2) {return f1->getBounds().Centroid().z < f2->getBounds().Centroid().z;});
                 break;
         }
         auto beginning = objects.begin();
-        auto middling = objects.begin() + (objects.size() * mincostIndex / B);
+        auto middling = objects.begin() + minCostSplit;
         auto ending = objects.end();
         auto leftshapes = std::vector<Object*>(beginning, middling);
         auto rightshapes = std::vector<Object*>(middling, ending);
@@ -132,21 +132,21 @@ Intersection SAHAccel::Intersect(const Ray& ray) const
 Intersection SAHAccel::getIntersection(SAHBuildNode* node, const Ray& ray) const
 {
     Intersection inter;
-    //invdir = 1 / D; bounds3.hpp中会用到。
+    // invdir = 1 / D; used in Bounds3.hpp.
     Vector3f invdir(1 / ray.direction.x, 1 / ray.direction.y, 1 / ray.direction.z);
-    //判断射线的方向正负，如果负，为1；bounds3.hpp中会用到。
+    // 1 if the ray direction is negative along that axis; used in Bounds3.hpp.
     std::array<int, 3> dirIsNeg;
     dirIsNeg[0] = ray.direction.x < 0;
     dirIsNeg[1] = ray.direction.y < 0;
     dirIsNeg[2] = ray.direction.z < 0;
     
-    //没有交点
+    // No intersection
     if(!node -> bounds.IntersectP(ray, invdir, dirIsNeg))
         return inter;
-    //有交点，且该点为叶子节点，去和三角形求交
+    // The box is hit and this is a leaf: intersect the triangle
     if(node -> left == nullptr && node -> right == nullptr)
         return node -> object -> getIntersection(ray);
-    //该点为中间节点，继续判断，并返回最近的包围盒交点
+    // Interior node: test both children and return the closer hit
     Intersection hit1 = getIntersection(node -> left,  ray);
     Intersection hit2 = getIntersection(node -> right, ray);
     return hit1.distance < hit2.distance ? hit1 : hit2;

@@ -92,6 +92,8 @@ namespace rst
 
         std::vector<Eigen::Vector3f> frame_buf;
 
+        // MSAA: each pixel has 4 samples, and each sample stores its own color and depth
+        std::vector<Eigen::Vector3f> sample_color_buf;
         std::vector<float> depth_buf;
         int get_index(int x, int y);
 

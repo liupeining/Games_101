@@ -40,13 +40,13 @@ auto to_vec4(const Eigen::Vector3f& v3, float w = 1.0f)
 }
 
 
-static bool insideTriangle(int x, int y, const Vector3f* _v)
+static bool insideTriangle(float x, float y, const Vector3f* _v)
 {     
     Eigen::Vector2f p, a, b, c, AP, BP, CP;  
-    p << x, y;	//.head(2)指这个点的前两个数值，即x,y
-    a = _v[0].head(2) - _v[1].head(2);          //a = A - B  即B->A
-    b = _v[1].head(2) - _v[2].head(2);          //b = B - C  即C->B
-    c = _v[2].head(2) - _v[0].head(2);          //c = C - A  即A->C  
+    p << x, y;	// .head(2) takes the first two components, x and y
+    a = _v[0].head(2) - _v[1].head(2);          // a = A - B, i.e. B->A
+    b = _v[1].head(2) - _v[2].head(2);          // b = B - C, i.e. C->B
+    c = _v[2].head(2) - _v[0].head(2);          // c = C - A, i.e. A->C  
     AP = p - _v[0].head(2);
     BP = p - _v[1].head(2);
     CP = p - _v[2].head(2);
@@ -112,55 +112,58 @@ void rst::rasterizer::draw(pos_buf_id pos_buffer, ind_buf_id ind_buffer, col_buf
 }
 
 void rst::rasterizer::rasterize_triangle(const Triangle& t) {
-    auto v = t.toVector4(); //v[0],v[1],v[2]分别为三角形的三个顶点，是四维向量
+    auto v = t.toVector4(); // v[0], v[1], v[2] are the triangle's vertices as 4D vectors
 
-    //比较三个顶点的横纵坐标，确定包围盒的边界并取整
+    // Compare the vertices' x and y to get the bounding box, then round it to whole pixels
     double min_x = std::min(v[0][0], std::min(v[1][0], v[2][0]));
     double max_x = std::max(v[0][0], std::max(v[1][0], v[2][0]));
     double min_y = std::min(v[0][1], std::min(v[1][1], v[2][1]));
     double max_y = std::max(v[0][1], std::max(v[1][1], v[2][1]));
-    min_x = static_cast<int>(std::floor(min_x));
-    min_y = static_cast<int>(std::floor(min_y));
-    max_x = static_cast<int>(std::ceil(max_x));
-    max_y = static_cast<int>(std::ceil(max_y));
+    // Keep the bounding box on screen, otherwise we write outside the buffers
+    int x_begin = std::max(0, static_cast<int>(std::floor(min_x)));
+    int y_begin = std::max(0, static_cast<int>(std::floor(min_y)));
+    int x_end = std::min(width - 1, static_cast<int>(std::ceil(max_x)));
+    int y_end = std::min(height - 1, static_cast<int>(std::ceil(max_y)));
     
-    //此处实现的是MSAA
-    std::vector<Eigen::Vector2f> pos
-    {                               //对一个像素分割四份 当然你还可以分成4x4 8x8等等甚至你还可以为了某种特殊情况设计成不规则的图形来分割单元
-        {0.25,0.25},                //左下
-        {0.75,0.25},                //右下
-        {0.25,0.75},                //左上
-        {0.75,0.75}                 //右上
+    // This implements MSAA
+    const std::vector<Eigen::Vector2f> pos
+    {                               // Split each pixel into four. 4x4, 8x8 or even irregular patterns also work.
+        {0.25,0.25},                // bottom left
+        {0.75,0.25},                // bottom right
+        {0.25,0.75},                // top left
+        {0.75,0.75}                 // top right
     };
 
-    for (int i = min_x; i <= max_x; ++i)
+    for (int i = x_begin; i <= x_end; ++i)
     {
-        for (int j = min_y; j <= max_y; ++j)
+        for (int j = y_begin; j <= y_end; ++j)
         {
-            int count = 0; //开始遍历四个小格子，获得平均值
-            for (int MSAA_4 = 0; MSAA_4 < 4; ++MSAA_4)
+            int index = get_index(i, j) * 4;
+            bool updated = false;
+            for (int s = 0; s < 4; ++s) // Test each sample separately: is it inside the triangle, and is it closer?
             {
-                if (insideTriangle(static_cast<float>(i+pos[MSAA_4][0]), static_cast<float>(j+pos[MSAA_4][1]),t.v))
-                    ++count;
-            }
-            if(count) //至少有一个小格子在三角形内
-            {
-                //此处是框架中代码，获得z，见原程序注释：
-                auto [alpha, beta, gamma] = computeBarycentric2D(static_cast<float>(i + 0.5), static_cast<float>(j + 0.5), t.v);
+                float x = i + pos[s][0], y = j + pos[s][1];
+                if (!insideTriangle(x, y, t.v))
+                    continue;
+                // Framework code that computes z, see its original comments:
+                auto [alpha, beta, gamma] = computeBarycentric2D(x, y, t.v);
                 float w_reciprocal = 1.0 / (alpha / v[0].w() + beta / v[1].w() + gamma / v[2].w());
                 float z_interpolated = alpha * v[0].z() / v[0].w() + beta * v[1].z() / v[1].w() + gamma * v[2].z() / v[2].w();
                 z_interpolated *= w_reciprocal;
                 //end
-                if (depth_buf[get_index(i, j)] > z_interpolated)
+                // Note: the handout says z is "reversed so that it is always positive, and larger means farther from the viewer",
+                // but from what I checked it is not actually reversed, so I keep the -z convention. Adding a minus sign above would also work but is not needed.
+                if (depth_buf[index + s] > z_interpolated)
                 {
-                    depth_buf[get_index(i, j)] = z_interpolated;//更新深度
-                    //这里注意，虽然说明上说"反转了z，保证都是正数，并且越大表示离视点越远"，
-                    //但经过我的查看，实际上并没有反转，因此还是按照-z近大远小来做，当然也可以在上面补一个负号不过没必要
-                    Eigen::Vector3f color = t.getColor() * (count / 4.0);//对颜色进行平均
-                    Eigen::Vector3f point;
-                    point << static_cast<float>(i), static_cast<float>(j), z_interpolated;
-                    set_pixel(point, color);//设置颜色
+                    depth_buf[index + s] = z_interpolated;// update the depth
+                    sample_color_buf[index + s] = t.getColor();
+                    updated = true;
                 }
+            }
+            if (updated) // the pixel color is the average of its four samples
+            {
+                Eigen::Vector3f color = (sample_color_buf[index] + sample_color_buf[index + 1] + sample_color_buf[index + 2] + sample_color_buf[index + 3]) / 4.0f;
+                set_pixel(Eigen::Vector3f(i, j, 0), color);// set the color
             }
         }
     }
@@ -186,6 +189,7 @@ void rst::rasterizer::clear(rst::Buffers buff)
     if ((buff & rst::Buffers::Color) == rst::Buffers::Color)
     {
         std::fill(frame_buf.begin(), frame_buf.end(), Eigen::Vector3f{0, 0, 0});
+        std::fill(sample_color_buf.begin(), sample_color_buf.end(), Eigen::Vector3f{0, 0, 0});
     }
     if ((buff & rst::Buffers::Depth) == rst::Buffers::Depth)
     {
@@ -196,7 +200,8 @@ void rst::rasterizer::clear(rst::Buffers buff)
 rst::rasterizer::rasterizer(int w, int h) : width(w), height(h)
 {
     frame_buf.resize(w * h);
-    depth_buf.resize(w * h);
+    sample_color_buf.resize(w * h * 4);
+    depth_buf.resize(w * h * 4);
 }
 
 int rst::rasterizer::get_index(int x, int y)

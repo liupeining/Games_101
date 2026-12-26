@@ -18,8 +18,8 @@ Eigen::Matrix4f get_view_matrix(Eigen::Vector3f eye_pos)
     return view;
 }
 
-//在此函数中，你只需要实现三维中绕 z 轴旋转的变换矩阵，
-//而不用处理平移与缩放。
+// In this function you only need to implement the matrix for rotation about the z axis in 3D;
+// translation and scaling are not needed.
 Eigen::Matrix4f get_model_matrix(float rotation_angle)
 {
     Eigen::Matrix4f model = Eigen::Matrix4f::Identity();
@@ -37,29 +37,30 @@ Eigen::Matrix4f get_model_matrix(float rotation_angle)
 Eigen::Matrix4f get_projection_matrix(float eye_fov, float aspect_ratio,float n, float f)
 {
     Eigen::Matrix4f projection = Eigen::Matrix4f::Identity();
-    float t = tan((eye_fov/360)*MY_PI)*(abs(n)); //top
-    float r = t/aspect_ratio;
+    // The derivation uses negative z values for n and f, but positive values are passed in, so t is negated. Otherwise the image is flipped both ways.
+    float t = -tan((eye_fov/360)*MY_PI)*(abs(n)); //top
+    float r = t*aspect_ratio; // aspect ratio = width / height = r / t
 
-    Eigen::Matrix4f Mp;//透视矩阵
+    Eigen::Matrix4f Mp;// perspective-to-orthographic matrix
     Mp << 
         n, 0, 0,   0,
         0, n, 0,   0,
         0, 0, n+f, -n*f,
         0, 0, 1,   0;
-    Eigen::Matrix4f Mo_tran;//平移矩阵
+    Eigen::Matrix4f Mo_tran;// translation matrix
     Mo_tran <<
         1, 0, 0, 0,
         0, 1, 0, 0,  //b=-t;
         0, 0, 1, -(n+f)/2 ,
         0, 0, 0, 1;
-    Eigen::Matrix4f Mo_scale;//缩放矩阵
+    Eigen::Matrix4f Mo_scale;// scaling matrix
     Mo_scale << 
         1/r,     0,       0,       0,
         0,       1/t,     0,       0,
         0,       0,       2/(n-f), 0,
         0,       0,       0,       1;
-    projection = (Mo_scale*Mo_tran)* Mp;//投影矩阵
-    //这里一定要注意顺序，先透视再正交;正交里面先平移再缩放；否则做出来会是一条直线！
+    projection = (Mo_scale*Mo_tran)* Mp;// projection matrix
+    // The order matters: perspective first, then orthographic, and within orthographic translate before scaling. Otherwise the result is a straight line!
     return projection;
 }
 

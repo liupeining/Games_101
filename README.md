@@ -42,6 +42,8 @@ The surrounding framework code and models come from the course.
 
 ## Visual guide
 
+I made these animations while relearning the course, and I hope they help you too. Feel free to use them in your own notes or slides. If you do, a link back to this repo would be lovely. 😊
+
 ### Transformations and projection (a0, a1)
 
 | **Why the order of transforms matters** | **Why distant objects look smaller** |

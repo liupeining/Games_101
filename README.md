@@ -58,17 +58,41 @@ The surrounding framework code and models come from the course.
 |:---:|:---:|
 | <img src="images/guide/depth-buffer.gif" width="390" alt="Animation: a depth buffer keeps the closest triangle for every pixel"> | <img src="images/guide/msaa.gif" width="390" alt="Animation: four samples per pixel give partial coverage along the edge"> |
 
-### Shading and acceleration (a3, a6)
+### Shading and textures (a3)
 
-| **Blinn-Phong shading** | **Skipping work with a BVH** |
+| **Blinn-Phong shading** | **Flat, Gouraud and Phong shading** |
 |:---:|:---:|
-| <img src="images/guide/blinn-phong.gif" width="390" alt="Animation: diffuse, specular and ambient light change as the light moves"> | <img src="images/guide/bvh.gif" width="390" alt="Animation: bounding boxes reduce 12 triangle tests to 3"> |
+| <img src="images/guide/blinn-phong.gif" width="390" alt="Animation: diffuse, specular and ambient light change as the light moves"> | <img src="images/guide/shading-frequency.gif" width="390" alt="Animation: flat, Gouraud and Phong shading compute color once per face, per vertex and per pixel"> |
 
-### Ray tracing and path tracing (a5, a7)
-
-| **What happens when a ray hits glass** | **From one random path to a stable pixel** |
+| **Why interpolation needs perspective correction** | **Why normals need a different matrix** |
 |:---:|:---:|
-| <img src="images/guide/reflection-refraction.gif" width="390" alt="Animation: a ray hits glass, splits into a reflected and a refracted ray, and the two colors are mixed by the Fresnel ratio"> | <img src="images/guide/path-tracing.gif" width="390" alt="Animation: averaging many random light paths converges to the correct brightness"> |
+| <img src="images/guide/perspective-correction.gif" width="390" alt="Animation: the midpoint on screen is not the midpoint in 3D, so weights are corrected by depth"> | <img src="images/guide/normal-transform.gif" width="390" alt="Animation: under a stretch, normals stay perpendicular only with the inverse transpose matrix"> |
+
+| **When a texture is too small or too large** |
+|:---:|
+| <img src="images/guide/texture-filtering.gif" width="390" alt="Animation: bilinear interpolation smooths an enlarged texture, and mipmaps remove noise in the distance"> |
+
+### Whitted-style ray tracing (a5)
+
+| **What happens when a ray hits glass** | **Why shadow rays start slightly off the surface** |
+|:---:|:---:|
+| <img src="images/guide/reflection-refraction.gif" width="390" alt="Animation: a ray hits glass, splits into a reflected and a refracted ray, and the two colors are mixed by the Fresnel ratio"> | <img src="images/guide/shadow-ray-offset.gif" width="390" alt="Animation: a hit point stored inside the surface shadows itself until it is moved along the normal"> |
+
+### Acceleration structures (a6)
+
+| **Skipping work with a BVH** | **KD-tree vs. BVH** |
+|:---:|:---:|
+| <img src="images/guide/bvh.gif" width="390" alt="Animation: bounding boxes reduce 12 triangle tests to 3"> | <img src="images/guide/kd-tree-vs-bvh.gif" width="390" alt="Animation: a KD-tree splits space and may list a triangle twice; a BVH splits objects and its boxes may overlap"> |
+
+### Path tracing (a7)
+
+| **From one random path to a stable pixel** | **Why sampling the light needs cosθ′ / r²** |
+|:---:|:---:|
+| <img src="images/guide/path-tracing.gif" width="390" alt="Animation: averaging many random light paths converges to the correct brightness"> | <img src="images/guide/light-sampling.gif" width="390" alt="Animation: sampling points on the light instead of random directions, weighted by cosine over squared distance"> |
+
+| **Why Russian roulette divides by P** |
+|:---:|
+| <img src="images/guide/russian-roulette.gif" width="390" alt="Animation: dividing the surviving rays by their survival probability keeps the average brightness correct"> |
 
 ## Build and run
 

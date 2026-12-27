@@ -42,7 +42,7 @@ The surrounding framework code and models come from the course.
 
 ## Visual guide
 
-I made these animations while relearning [GAMES101](https://games-cn.org/intro-graphics/), and I hope they help you too. Feel free to use them in your own notes or slides. If you do, a link back to this repo would be lovely. 😊
+I made these animations while relearning [GAMES101](https://games-cn.org/intro-graphics/), and I hope they help you too. Feel free to use them in your own notes or slides. If you do, links to both this repo and the [official course site](https://games-cn.org/intro-graphics/) would be lovely. 😊
 
 The guide follows the course in order. The first half (a0 to a3) pushes triangles toward the screen. The second half (a5 to a7) starts from a pixel and looks back into the scene.
 
